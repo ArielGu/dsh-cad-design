@@ -1,0 +1,14 @@
+{
+  "name": "@dsh/web",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "dsh-design-pilot": "workspace:*",
+    "vite": "8.4.3",
+    "dsh-design-bridge-probe": "workspace:*",
+    "dsh-drawing-agents": "workspace:*"
+  },
+  "exports": {
+    ".": "./src/server.mjs"
+  }
+}

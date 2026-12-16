@@ -1,0 +1,27 @@
+{
+  "name": "dsh-design-pilot",
+  "type": "module",
+  "main": "./src/server/index.js",
+  "exports": {
+    ".": "./src/server/index.js",
+    "./review": "./src/server/review.js",
+    "./client": "./src/client/index.jsx",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-sidebar-right",
+        "@deepseek-ai/dsh-api-session-controller",
+        "@deepseek-ai/dsh-client-ui-workspace"
+      ],
+      "platform": "web"
+    }
+  },
+  "private": true,
+  "dependencies": {
+    "@dsh/server": "workspace:*",
+    "@dsh/drawing-ui": "workspace:*",
+    "react": "^19.2.0"
+  }
+}

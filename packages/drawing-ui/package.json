@@ -1,0 +1,15 @@
+{
+  "name": "@dsh/drawing-ui",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@dsh/shared": "workspace:*",
+    "lucide-react": "^0.577.0",
+    "react": "^19.2.0"
+  },
+  "exports": {
+    "./Board": "./src/workflow/Board.tsx",
+    "./Viewer": "./src/preview/Viewer.tsx",
+    "./names": "./src/workflow/names.ts"
+  }
+}

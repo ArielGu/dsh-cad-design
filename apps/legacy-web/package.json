@@ -1,0 +1,24 @@
+{
+  "name": "@dsh/legacy-web",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@dsh/shared": "workspace:*",
+    "@dsh/server": "workspace:*",
+    "@dsh/codex-adapter": "workspace:*",
+    "@dsh/drawing-ui": "workspace:*",
+    "lucide-react": "^0.577.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "react-markdown": "^10",
+    "react-resizable-panels": "^4",
+    "zustand": "^5",
+    "zod": "^4",
+    "tailwindcss": "^4",
+    "vite": "8.4.3",
+    "@tailwindcss/vite": "^4"
+  },
+  "exports": {
+    "./*": "./src/*.ts"
+  }
+}

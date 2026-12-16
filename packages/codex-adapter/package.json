@@ -1,0 +1,13 @@
+{
+  "name": "@dsh/codex-adapter",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "smol-toml": "^1.9.1"
+  },
+  "exports": {
+    "./adapter": "./src/adapter.ts",
+    "./project-agent": "./src/project-agent.ts",
+    "./protocol/*": "./src/protocol/*.ts"
+  }
+}

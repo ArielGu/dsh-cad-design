@@ -1,0 +1,7 @@
+- insert:
+    - id: codex-provider
+      name: dsh-codex-provider
+    - id: drawing-agents
+      name: dsh-drawing-agents
+    - id: drawing
+      name: dsh-design-pilot

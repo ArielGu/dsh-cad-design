@@ -1,0 +1,13 @@
+{
+  "name": "dsh-design-bridge-probe",
+  "type": "module",
+  "main": "./src/index.js",
+  "private": true,
+  "dependencies": {
+    "@dsh/codex-adapter": "workspace:*"
+  },
+  "exports": {
+    ".": "./src/index.js",
+    "./provider": "./src/provider.mjs"
+  }
+}

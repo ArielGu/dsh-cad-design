@@ -1,0 +1,11 @@
+{
+  "source": "../m4-1.128.0/store-drawing-agent-project",
+  "task": "shoushiming-project",
+  "store": "tanshili",
+  "run": "tanshili--ceiling-layout--r0001",
+  "drawing": "ceiling_layout",
+  "pack": "ceiling_layout_pack",
+  "packVersion": "1.128.0",
+  "packHash": "074396edf6bd382eebd0e366c3cd0583fdbb620d0bb308f703437bf16f1b275d",
+  "version": "4fd2426577333d9811feba0d5a95e0a87cbc461c5f09bc5dbc6d7b80db004257"
+}

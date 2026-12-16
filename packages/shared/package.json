@@ -1,0 +1,12 @@
+{
+  "name": "@dsh/shared",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "zod": "^4"
+  },
+  "exports": {
+    "./types/*": "./src/types/*.ts",
+    "./contracts/*": "./src/contracts/*.ts"
+  }
+}
