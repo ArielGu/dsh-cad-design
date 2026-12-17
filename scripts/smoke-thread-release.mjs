@@ -1,11 +1,11 @@
-import { CodexRuntime } from '@dsh/legacy-web/main/runtime/codex'
+import { CodexRuntime, legacyCommand } from '@dsh/legacy-web/main/runtime/codex'
 import { CodexAdapter } from '@dsh/codex-adapter/adapter'
 import { realpathSync } from 'node:fs'
 import { setTimeout as wait } from 'node:timers/promises'
 import assert from 'node:assert/strict'
 const cwd = realpathSync(process.argv[2] || '.')
 const runtime = new CodexRuntime(cwd, () => {})
-const other = new CodexAdapter({ cwd })
+const other = new CodexAdapter({ cwd, command: legacyCommand() })
 try {
   await runtime.start()
   assert.equal(runtime.state.status, 'ready')

@@ -1,0 +1,35 @@
+{
+  "status": "completed",
+  "version": "e85741654b2e23b5c9f8ef81a4cc8a231f92015381cac5e9c9829d43a8b93888",
+  "run": "tanshili--ceiling-layout--r0001",
+  "stages": 7,
+  "issues": 0,
+  "confirmed": 1,
+  "receipt": "f130f82e951870e8d6a06545d89fbb1cd5b93dd19e2dc4d4aa63d9c528cdf39f",
+  "outputs": {
+    "final-ceiling-layout-dxf": "fe35405c8d994201924b684c9faf8947b303e7817672941ba1dc2978e140fcc5",
+    "final-ceiling-layout-preview": "d0c756d04b2c4c39e2c27033d117c65bed691d2eed457b8c6cd6fc8141ba2f07",
+    "final-ceiling-cad-output": "37bdbd531b84508b9d5504addf6d0a75d77b1b89b92de687c55dfeeea6e6a512",
+    "final-ceiling-layout-review": "5c001be309c2ef065bc2e90e49f35b015efff5e661caab6b3f574c45c4349f94"
+  },
+  "summary": {
+    "fixture_count": 78,
+    "fixture_counts_by_code": {
+      "T01": 27,
+      "T02": 30,
+      "T03": 8,
+      "T04": 13
+    },
+    "back_kitchen_lighting_fixture_count": 3,
+    "created_entity_count": 428,
+    "back_kitchen_entity_count": 37
+  },
+  "checks": {
+    "lineage": true,
+    "dxf_readable": true,
+    "required_layers": true,
+    "fixture_count": true,
+    "handle_coverage": true,
+    "global_layout": true
+  }
+}

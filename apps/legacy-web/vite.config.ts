@@ -3,5 +3,9 @@ import tailwindcss from '@tailwindcss/vite'
 export default defineConfig({
   root: import.meta.dirname,
   plugins: [tailwindcss()],
-  build: { outDir: '../../dist', emptyOutDir: true, target: 'es2022' },
+  build: {
+    outDir: '../../dist/legacy-web',
+    emptyOutDir: true,
+    target: 'es2022',
+  },
 })

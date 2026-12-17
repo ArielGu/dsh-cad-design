@@ -8,6 +8,17 @@ import { addItem, upsert } from '../sessions/items.ts'
 import { ThreadIndex } from '../sessions/thread-index.ts'
 import { randomUUID } from 'node:crypto'
 
+import { existsSync } from 'node:fs'
+
+export function legacyCommand() {
+  const desktop =
+    '/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex'
+  return (
+    process.env.DSH_LEGACY_CODEX ||
+    (process.platform === 'darwin' && existsSync(desktop) ? desktop : 'codex')
+  )
+}
+
 export class CodexRuntime implements Runtime {
   readonly engine = 'codex' as const
   private changed: () => void
@@ -42,7 +53,10 @@ export class CodexRuntime implements Runtime {
   ) {
     this.cwd = cwd
     this.index = new ThreadIndex(cwd, runtime.indexDir)
-    this.runtime = { command: runtime.command, args: runtime.args }
+    this.runtime = {
+      command: runtime.command ?? legacyCommand(),
+      args: runtime.args,
+    }
     this.changed = changed
     this.adapter = new CodexAdapter({
       ...this.runtime,

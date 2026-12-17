@@ -32,7 +32,7 @@ export DSH_HARNESS_MODEL=deepseek-v4-flash
 ```
 
 3. 若使用上述示例，在隔离目录的 `api-key` 文件内只填写该提供方的密钥，限制为当前用户可读写（0600）。工作进程将其作为 `DEEPSEEK_API_KEY` 提供给 SDK 子进程。密钥以明文保存在本机，不要写进项目、聊天或命令历史。自定义模型可改用可信的 `route.yml`，对应调整 provider 和 model，参考[本地路由测试](../../scripts/smoke-harness.ts)。该文件属于受信任的运行时配置，仅加载自己审核过的内容。不得复用或复制 Codex 令牌。
-4. 在同一个终端启动 `pnpm start`。若刚初始化工程，先执行主工程的 `pnpm install`、`pnpm check`、`pnpm build`。在设置中核对引擎状态。初始化成功表示 SDK 接受模型路由，实际凭据和额度要以真实请求为准。
+4. 在同一个终端启动 `pnpm start:legacy`。若刚初始化工程，先执行主工程的 `pnpm install`、`pnpm check`、`pnpm build`。在设置中核对引擎状态。初始化成功表示 SDK 接受模型路由，实际凭据和额度要以真实请求为准。
 
 ## 使用与回退
 

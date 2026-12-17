@@ -14,8 +14,8 @@ import {
   createProvider,
   userInput,
   refuse,
-} from 'dsh-design-bridge-probe/provider'
-import { coordinator } from 'dsh-drawing-agents/dispatch'
+} from '../../bundles/dsh-ai-design/src/providers/codex.ts'
+import { coordinator } from '../../bundles/dsh-ai-design/src/agents/dispatch.ts'
 
 let dir
 beforeEach(() => {
@@ -175,6 +175,8 @@ test('dispatches one independent review, omits paths and parent history, persist
   }
   const options = {
     team: {
+      skillHash: 'skill',
+      packHash: 'pack',
       roles: [profile, { name: 'project-orchestrator' }],
       permissions: { tools: [] },
       stage: 'design',
@@ -227,6 +229,8 @@ test('a crash leaves an interrupted review for inspection without redispatch', a
   }
   const options = {
     team: {
+      skillHash: 'skill',
+      packHash: 'pack',
       roles: [profile, { name: 'project-orchestrator' }],
       permissions: { tools: [] },
       stage: 'design',
@@ -262,4 +266,184 @@ test('a crash leaves an interrupted review for inspection without redispatch', a
   expect(restored.start(id, 'sha')).toBe(false)
   expect(restored.start(randomUUID(), 'sha')).toBe(false)
   expect(options.provider.run).not.toHaveBeenCalled()
+})
+
+function bundleJob() {
+  const run = {
+    key: 'key',
+    version: 'v',
+    block: { stage: 'design', code: 'blocked' },
+    stages: [{ id: 'design', status: 'pending' }],
+    files: [{ id: 'f', slot: 'input', sha256: 'sha' }],
+  }
+  const response = Promise.withResolvers()
+  const launched = Promise.withResolvers()
+  const provider = {
+    run: vi.fn(async ({ onThread, onTurn, signal }) => {
+      onThread({ id: 'thread' })
+      onTurn('turn')
+      launched.resolve(signal)
+      await response.promise
+      return { answer: 'opinion', threadId: 'thread', turnId: 'turn' }
+    }),
+  }
+  const options = {
+    dir,
+    project: 'p',
+    session: 's',
+    provider,
+    changed() {},
+    team: {
+      skillHash: 'skill',
+      packHash: 'pack',
+      roles: [profile, { name: 'project-orchestrator' }],
+      stage: 'design',
+      required: ['input'],
+      permissions: { tools: [] },
+    },
+    service: {
+      refresh: async () => {},
+      snapshot: () => ({ run }),
+      file: async () => ({ file: run.files[0] }),
+    },
+  }
+  const dispatch = coordinator(options)
+  const controller = new AbortController()
+  const ask = (d = dispatch, extra = {}) =>
+    d.requestReview(
+      { stage: 'design', version: 'v', ...extra },
+      controller.signal,
+      'call',
+      () => true,
+    )
+  return {
+    run,
+    ask,
+    controller,
+    dispatch,
+    provider,
+    launched: launched.promise,
+    finish: () => response.resolve(),
+    restore: () => coordinator(options),
+  }
+}
+
+test('one request for the agent, panel, concurrent tools and restored session', async () => {
+  const f = bundleJob()
+  await expect(f.ask(f.dispatch, { role: 'generation' })).rejects.toThrow()
+  await expect(f.ask(f.dispatch, { version: 'old' })).rejects.toThrow()
+  const first = f.ask()
+  await f.launched
+  const pending = f.dispatch.snapshot()
+  expect(pending).toMatchObject({
+    status: 'running',
+    origin: 'agent',
+    threadId: 'thread',
+    turnId: 'turn',
+  })
+  expect(f.dispatch.start(pending.request, 'v')).toBe(true)
+  const duplicate = f.ask()
+  f.finish()
+  const result = await first
+  expect(result).toMatchObject({ opinion: 'opinion', reused: false })
+  expect(await duplicate).toEqual({ ...result, reused: true })
+  expect(await f.ask(f.restore())).toEqual({ ...result, reused: true })
+  expect(f.provider.run).toHaveBeenCalledTimes(1)
+})
+test('abort reaches Codex and a late result is never presented or replayed', async () => {
+  const f = bundleJob()
+  const done = f.ask()
+  const signal = await f.launched
+  f.controller.abort()
+  expect(signal.aborted).toBe(true)
+  f.finish()
+  await expect(done).rejects.toThrow()
+  expect(f.restore().snapshot()).toMatchObject({
+    status: 'cancelled',
+    text: '',
+  })
+})
+test('invalidated input suppresses late opinions', async () => {
+  const f = bundleJob()
+  const done = f.ask()
+  await f.launched
+  f.run.files[0].sha256 = 'new'
+  f.finish()
+  await expect(done).rejects.toThrow()
+  expect(f.restore().snapshot()).toBeNull()
+})
+test('missing Codex account cannot start a thread', async () => {
+  const call = vi.fn(async () => ({ account: null }))
+  const provider = createProvider(dir, {
+    create: () => ({
+      start: async () => {},
+      stop: async () => {},
+      request: call,
+    }),
+  })
+  await expect(provider.run(request)).rejects.toThrow('ChatGPT required')
+  expect(call).toHaveBeenCalledTimes(1)
+})
+
+test('revoked session cannot receive or cache a review that finishes late', async () => {
+  const f = bundleJob()
+  let allowed = true
+  const result = f.dispatch.requestReview(
+    { stage: 'design', version: 'v' },
+    f.controller.signal,
+    'call',
+    () => allowed,
+  )
+  await f.launched
+  allowed = false
+  f.finish()
+  await expect(result).rejects.toThrow()
+  expect(f.restore().snapshot()).toMatchObject({ status: 'failed', text: '' })
+})
+
+test('cancelling an observer does not abort a panel-owned review', async () => {
+  const f = bundleJob()
+  f.dispatch.start(randomUUID(), 'v')
+  const signal = await f.launched
+  const join = f.ask()
+  await new Promise((resolve) => setImmediate(resolve))
+  f.controller.abort()
+  await expect(join).rejects.toThrow()
+  expect(signal.aborted).toBe(false)
+  f.finish()
+  await vi.waitFor(() => expect(f.dispatch.snapshot().status).toBe('completed'))
+})
+
+test('a different session or profile never resumes an existing review', async () => {
+  const f = fake()
+  const provider = createProvider(dir, f.opts)
+  for (const [i, input] of [
+    request,
+    { ...request, scope: { session: 'second' } },
+    { ...request, profile: { ...profile, instructions: 'other' } },
+  ].entries()) {
+    const pending = provider.run(input)
+    await f.ready(i + 1)
+    f.finish()
+    await pending
+  }
+  expect(f.count('thread/start')).toBe(3)
+  expect(f.count('thread/resume')).toBe(0)
+})
+test('a cached result must belong to the persisted thread', async () => {
+  const f = fake()
+  const provider = createProvider(dir, f.opts)
+  const pending = provider.run(request)
+  await f.ready()
+  f.finish()
+  await pending
+  const file = join(
+    dir,
+    readdirSync(dir).find((name) => name.endsWith('.json')),
+  )
+  const record = JSON.parse(readFileSync(file))
+  record.threadId = 'foreign'
+  writeFileSync(file, JSON.stringify(record))
+  await expect(provider.run(request)).rejects.toThrow(/cached thread/)
+  expect(f.count('turn/start')).toBe(1)
 })

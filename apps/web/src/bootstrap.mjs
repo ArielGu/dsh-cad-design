@@ -1,4 +1,4 @@
-import { build } from 'vite'
+import { buildClient } from '../../../scripts/build-drawing-client.mjs'
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -55,30 +55,10 @@ export async function bootstrap(home, review, codex) {
       new URL(import.meta.resolve('dsh-design-pilot')),
       join(plugin, 'index.js'),
     )
-  const bundle = await build({
-    configFile: false,
-    define: { __REVIEW__: JSON.stringify(review) },
-    logLevel: 'error',
-    build: {
-      write: false,
-      minify: false,
-      lib: {
-        entry: fileURLToPath(import.meta.resolve('dsh-design-pilot/client')),
-        formats: ['cjs'],
-      },
-      rollupOptions: { external: ['react', 'react/jsx-runtime'] },
-    },
-  })
-  const output = (Array.isArray(bundle) ? bundle[0] : bundle).output
-  const css = output.find((f) => f.fileName.endsWith('.css')).source
-  const js = output
-    .find((f) => f.type === 'chunk')
-    .code.replaceAll('__PANEL_CSS__', () => JSON.stringify(css))
-
-  writeFileSync(
-    join(plugin, 'client.js'),
-    'window.__ModuleLoader__.load({id:"dsh-design-pilot",factory:require=>{const module={exports:{}},exports=module.exports;' +
-      js +
-      '\nreturn module.exports},meta:()=>({})})',
+  await buildClient(
+    plugin,
+    name,
+    fileURLToPath(import.meta.resolve('dsh-design-pilot/client')),
+    review,
   )
 }

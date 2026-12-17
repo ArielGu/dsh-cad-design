@@ -16,7 +16,10 @@ export async function safeFile(root: string, path: string) {
   if (!info.isFile()) throw Error('文件不可用')
   return { absolute, size: info.size }
 }
-export async function verified(root: string, file: DrawingFile) {
+export async function verified(
+  root: string,
+  file: Pick<DrawingFile, 'issue' | 'path' | 'bytes' | 'sha256'>,
+) {
   if (file.issue) throw Error(file.issue)
   const { absolute, size } = await safeFile(root, file.path)
   if (size !== file.bytes || size > 256 * 1024 * 1024)

@@ -1,0 +1,58 @@
+{
+  "date": "2026-12-17",
+  "bundleSha256": "0b4c05b076c3863108b6ede9ba43f781532c12e51d2b8e9dae1438b5ccc0bafd",
+  "host": "0.3.0-rc.2",
+  "model": "local fixture",
+  "deepseekBalanceAvailable": false,
+  "beforeEqualsAfter": true,
+  "receipt": "f130f82e951870e8d6a06545d89fbb1cd5b93dd19e2dc4d4aa63d9c528cdf39f",
+  "outputs": {
+    "final-ceiling-layout-dxf": "fe35405c8d994201924b684c9faf8947b303e7817672941ba1dc2978e140fcc5",
+    "final-ceiling-layout-preview": "d0c756d04b2c4c39e2c27033d117c65bed691d2eed457b8c6cd6fc8141ba2f07",
+    "final-ceiling-cad-output": "37bdbd531b84508b9d5504addf6d0a75d77b1b89b92de687c55dfeeea6e6a512",
+    "final-ceiling-layout-review": "5c001be309c2ef065bc2e90e49f35b015efff5e661caab6b3f574c45c4349f94"
+  },
+  "projects": [
+    {
+      "handoffs": [
+        "ba4cc55215779f7382be97afec75dc7d859088875dc321f5f8b1df196d1a14b0",
+        "88429c92d5108affc97cc9d8ebb4859632921839870eb2f9f05376ab8495169c",
+        "db8c9603bfb727e869ce1e9c9cd0ee968233ffa960d962837cc792a206c6d650",
+        "b2eb83cb0cb66d75897ee16bf851366124395e1fab992c156eb5e8938b273848",
+        "f9f3060b647b94c92b7e86b86094f191e932fffd4f6c089f557238137cdb9e01",
+        "f85046dec0157b670feabfd24a253ae6d73dc3eb07cdd1e24c73c5def8c43693",
+        "8dc817d2c6b8c5bb6b31fe206fed118d2f31a54a63f46431e30e084f59732b98"
+      ],
+      "project": "8c01958578c37c59ca0b920172952c6c611561f3a81089526e922275603abb80",
+      "run": "tanshili--ceiling-layout--r0001",
+      "version": "e85741654b2e23b5c9f8ef81a4cc8a231f92015381cac5e9c9829d43a8b93888",
+      "pack": "b60335e3defe8091d5e7e3a420d058fa73c5209546f8e35fcb5a4b288fd99a21",
+      "files": 47,
+      "inventory": "8b1418317bd097b72685ffd18878b0206151a7f19727cf5fc976944bf0f1ec77",
+      "sessionSha256": "24638c6761f893083e5b4a43159ec86d3b72cc218c275612dbf9a2bc6614d12a",
+      "verifiedSourceFiles": 57,
+      "threadCount": 3,
+      "archivedCount": 2,
+      "turnCount": 4,
+      "threadsSha256": "ed9ecfbd09b57165001e7f06c8139d383be53cd83a7585f372b63cac694765b7"
+    },
+    {
+      "handoffs": [
+        "ba4cc55215779f7382be97afec75dc7d859088875dc321f5f8b1df196d1a14b0",
+        "88429c92d5108affc97cc9d8ebb4859632921839870eb2f9f05376ab8495169c"
+      ],
+      "project": "11be9669234085ffc98c2d9875e32db5a9246a9cda3ae1c8856c5cf7d3f56c34",
+      "run": "tanshili--ceiling-layout--r0001",
+      "version": "4fd2426577333d9811feba0d5a95e0a87cbc461c5f09bc5dbc6d7b80db004257",
+      "pack": "074396edf6bd382eebd0e366c3cd0583fdbb620d0bb308f703437bf16f1b275d",
+      "files": 30,
+      "inventory": "7b9c803202c6151051999dd3f27aa3d76303ea59a6ad43b2f901c3c46233b431",
+      "sessionSha256": "691302ecb6c44e4b2265f8356e3b19981d8e768d70b46dcdefb3e89b64536e68",
+      "verifiedSourceFiles": 35,
+      "threadCount": 1,
+      "archivedCount": 0,
+      "turnCount": 1,
+      "threadsSha256": "6ca0b0e2a91b4f7feaa240ebdfdc6dedb19d0948ba6e7dee6406bb7adf6167a5"
+    }
+  ]
+}

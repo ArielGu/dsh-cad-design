@@ -1,0 +1,17 @@
+- id: agent-default-model
+  config:
+    provider: !!js "process.env.DSH_MAIN_CODEX_HOME ? 'drawing-codex' : 'deepseek-official'"
+    model: !!js "process.env.DSH_MAIN_CODEX_HOME ? 'codex-default' : 'deepseek-flash'"
+
+- insert:
+    - id: drawing-main-model
+      name: dsh-ai-design/main-model
+      disabled: !!js "!process.env.DSH_MAIN_CODEX_HOME"
+    - id: drawing-codex
+      name: dsh-ai-design/codex
+      disabled: !!js "!process.env.DSH_CODEX_HOME"
+    - id: drawing-dispatch
+      name: dsh-ai-design/dispatch
+      disabled: !!js "!process.env.DSH_CODEX_HOME"
+    - id: drawing
+      name: dsh-ai-design

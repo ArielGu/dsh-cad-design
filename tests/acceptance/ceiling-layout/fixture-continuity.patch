@@ -1,0 +1,56 @@
+diff --git a/core_skills/connect-and-annotate-electrical-groups/scripts/fixture_continuity.py b/core_skills/connect-and-annotate-electrical-groups/scripts/fixture_continuity.py
+index 4e4958fd..28f5b945 100644
+--- a/core_skills/connect-and-annotate-electrical-groups/scripts/fixture_continuity.py
++++ b/core_skills/connect-and-annotate-electrical-groups/scripts/fixture_continuity.py
+@@ -17,6 +17,27 @@ def bound_json(binding, archive):
+     return json.loads(data)
+ 
+ 
++def polyline_station(point, axis):
++    """Order bent service rows along the design axis, including return legs."""
++    length_so_far = 0.0
++    best_distance, best_station = math.inf, None
++    for (x, y), (u, v) in zip(axis, axis[1:]):
++        dx, dy = u - x, v - y
++        length = math.hypot(dx, dy)
++        if length <= 1e-12:
++            continue
++        dot = (point[0] - x) * dx + (point[1] - y) * dy
++        ratio = max(0.0, min(1.0, dot / (length * length)))
++        distance = math.dist(point, (x + ratio * dx, y + ratio * dy))
++        if distance < best_distance:
++            best_distance = distance
++            best_station = length_so_far + ratio * length
++        length_so_far += length
++    if best_station is None:
++        raise ValueError("Non-directional service polyline")
++    return best_station
++
++
+ def from_design(plan, context, endpoints):
+     targets = {t["canonical_target_id"]: t for t in context.get("canonical_targets", [])}
+     points = {p["id"]: p for p in endpoints}
+@@ -54,13 +75,18 @@ def from_design(plan, context, endpoints):
+             ids.append(corners[joint_id])
+         if len(ids) < 2:
+             continue
+-        start, end = a["axis"]
+-        dx, dy = end[0]-start[0], end[1]-start[1]
+-        if not (dx or dy):
++        axis = a["axis"]
++        if len(axis) < 2 or not any(p != q for p, q in zip(axis, axis[1:])):
+             raise ValueError("Non-directional axis for service array " + a["id"])
++
+         def station(i):
+-            x, y = points[i]["position"]
+-            return (x-start[0])*dx + (y-start[1])*dy
++            point = points[i]["position"]
++            if len(axis) == 2:
++                # Preserve the existing unbounded projection for straight rows.
++                (x, y), (u, v) = axis
++                return (point[0] - x) * (u - x) + (point[1] - y) * (v - y)
++            return polyline_station(point, axis)
++
+         ids.sort(key=station)
+         if any(math.isclose(station(i), station(j), abs_tol=1e-9) for i,j in zip(ids,ids[1:])):
+             raise ValueError("Ambiguous fixture order on service array " + a["id"])

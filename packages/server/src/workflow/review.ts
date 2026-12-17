@@ -29,7 +29,10 @@ export async function openReview(config: ReviewProject, changed: () => void) {
   // Identical task/run IDs and file hashes in different projects must not alias.
   run.key = digest(project + '|' + run.key)
   for (const file of run.files) file.id = digest(project + '|' + file.id)
-  const paths = [...Object.keys(metadata), ...run.files.map((f) => f.path)]
+  const paths = [
+    ...Object.keys(metadata),
+    ...run.files.filter((f) => !f.issue).map((f) => f.path),
+  ]
   const watcher = watch(
     paths.map((path) => join(root, path)),
     { ignoreInitial: true, followSymlinks: false, depth: 0 },

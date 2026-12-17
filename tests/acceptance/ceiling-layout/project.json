@@ -1,0 +1,17 @@
+{
+  "task": "shoushiming-project",
+  "store": "tanshili",
+  "run": "tanshili--ceiling-layout--r0001",
+  "drawing": "ceiling_layout",
+  "pack": "ceiling_layout_pack",
+  "packVersion": "1.132.0",
+  "packHash": "b60335e3defe8091d5e7e3a420d058fa73c5209546f8e35fcb5a4b288fd99a21",
+  "version": "2e9608f6585d904d0798640416bdcb27a894dbccdc03e019ed3dcecf3e89aaa4",
+  "commit": "8f3f1a7f68b28d19b49495a3e545890bf91eafed",
+  "execution": "8ad7bed42a5c1081a5a72215c22c7ac9560dca2e5575bc85b9080747167d912c",
+  "bundle": "0b4c05b076c3863108b6ede9ba43f781532c12e51d2b8e9dae1438b5ccc0bafd",
+  "candidate": "a7b923deb20b5f9ed3d545b6e97befbaebad29093a8953a1589fac6892b35fd6",
+  "review": "89fc04b19a711e57623f5d1350960498702300f17f4866f55713d8ea483fdff4",
+  "preview": "b37440f50eae2c37a3bd21cde7bb15eb1770f2f7f5e895fada8068bedf083ef6",
+  "continuity": "8ba50693de19198d03517a7aee17bb7c203065d54b3365be37e679e850358f05"
+}

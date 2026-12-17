@@ -1,33 +1,38 @@
+import type { DrawingPin } from '../types/drawing.ts'
+import { manifestPath, readManifest } from './manifest.ts'
 import { readFile, mkdir, realpath, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
-import { parse } from 'yaml'
 import { digest, readPinnedRun, safeFile, verified } from '@dsh/server'
-import config from '../configs/projects/tanshili.json' with { type: 'json' }
-
-const { source, ...pin } = config
-export const manifest =
-  '.codex/tasks/' + pin.task + '/runs/' + pin.run + '/manifest.yaml'
-export async function stageProject(target) {
-  const root = resolve(source)
+export async function stageProject(
+  target: string,
+  sourceRoot: string,
+  pin: DrawingPin,
+) {
+  const manifest = manifestPath(pin)
+  const root = resolve(sourceRoot)
   if ((await realpath(root)) !== root) throw Error('隔离根目录不匹配')
   const run = await readPinnedRun(root, pin)
-  async function bytes(path) {
+  async function bytes(path: string) {
     return readFile((await safeFile(root, path)).absolute)
   }
   const raw = await bytes(manifest)
   if (digest(raw) !== pin.version) throw Error('隔离清单已变化')
-  const doc = parse(raw.toString())
+  const doc = readManifest(raw)
   const paths = [
     manifest,
     '.codex/tasks/' + pin.task + '/task.yaml',
     'domain_skill_packs/' + pin.pack + '/manifest.yaml',
-    ...doc.stages.filter((s) => s.status === 'completed').map((s) => s.handoff),
+    ...doc.stages.flatMap((stage) => {
+      if (stage.status !== 'completed') return []
+      if (!stage.handoff) throw Error('缺少交接文件')
+      return [stage.handoff]
+    }),
   ]
-  const metadata = {}
-  const hashes = new Map()
+  const metadata: Record<string, string> = {}
+  const hashes = new Map<string, string>()
   // Only clean up a staging directory created by this process.
   await mkdir(target, { mode: 0o700 })
-  async function save(path, data) {
+  async function save(path: string, data: Buffer) {
     hashes.set(path, digest(data))
     const dest = join(target, path)
     await mkdir(dirname(dest), { recursive: true })

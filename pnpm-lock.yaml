@@ -123,11 +123,51 @@ importers:
         specifier: 8.4.3
         version: 8.4.3(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1)
 
+  bundles/dsh-ai-design:
+    dependencies:
+      '@dsh/codex-adapter':
+        specifier: workspace:*
+        version: link:../../packages/codex-adapter
+      '@dsh/drawing-ui':
+        specifier: workspace:*
+        version: link:../../packages/drawing-ui
+      '@dsh/server':
+        specifier: workspace:*
+        version: link:../../packages/server
+      '@dsh/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
+      react:
+        specifier: ^19.2.0
+        version: 19.3.1
+      smol-toml:
+        specifier: ^1.9.1
+        version: 1.9.1
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      vite:
+        specifier: 8.4.3
+        version: 8.4.3(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1)
+
   packages/codex-adapter:
     dependencies:
       smol-toml:
         specifier: ^1.9.1
         version: 1.9.1
+
+  packages/drawing-executor:
+    dependencies:
+      '@dsh/server':
+        specifier: workspace:*
+        version: link:../server
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
 
   packages/drawing-ui:
     dependencies:

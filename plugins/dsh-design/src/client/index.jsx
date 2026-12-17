@@ -88,12 +88,16 @@ function Review({ query, run, job }) {
               {
                 running: '正在复核…',
                 cancelled: '已取消',
-                failed: '复核失败',
+                failed: '复核失败，请检查 Codex 登录与线程状态',
                 interrupted: '运行中断，未重放',
               }[job.status]}
           </div>
           <details>
-            <summary>复核记录</summary>请求 {job.request}
+            <summary>复核记录</summary>
+            {job.origin === 'agent' ? '主对话' : '面板'} · 第 {job.attempt} 次
+            <br />
+            请求 {job.request}
+            {job.callId && <div>工具调用 {job.callId}</div>}
             <br />
             线程 {job.threadId}
             <br />
@@ -115,7 +119,190 @@ function Review({ query, run, job }) {
   )
 }
 
+function TestRun({ query, version }) {
+  const [candidate, setCandidate] = React.useState('')
+  const [status, setStatus] = React.useState('')
+  async function run(action) {
+    setStatus('running')
+    try {
+      const res = await fetch('/drawing/test' + query, {
+        method: 'POST',
+        headers: {
+          'x-action': action,
+          'x-request-id': crypto.randomUUID(),
+          'x-input-version': version,
+          'x-candidate':
+            action === 'drawing_generate_candidate' ? '' : candidate,
+        },
+      })
+      if (!res.ok) throw Error()
+      const result = await res.json()
+      if (result.candidate) setCandidate(result.candidate)
+      setStatus(result.status)
+    } catch {
+      setStatus('请求被拒绝，请核对输入、校验和确认记录')
+    }
+  }
+  return (
+    <section aria-label="隔离测试">
+      <strong>隔离测试项目</strong>
+      <p style={{ overflowWrap: 'anywhere' }}>
+        候选 SHA-256 {candidate || '待生成'}
+      </p>
+      <button onClick={() => run('drawing_generate_candidate')}>
+        生成测试候选
+      </button>
+      {candidate && (
+        <>
+          <button onClick={() => run('drawing_validate_candidate')}>
+            校验测试候选
+          </button>
+          <button onClick={() => run('approve')}>确认此测试版本</button>
+          <button onClick={() => run('drawing_apply_approved_candidate')}>
+            应用测试候选
+          </button>
+        </>
+      )}
+      <output>{status}</output>
+    </section>
+  )
+}
+function Delivery({ job, query, files = [] }) {
+  const [ready, setReady] = React.useState(false)
+  const [busy, setBusy] = React.useState(false)
+  const [error, report] = React.useState('')
+  const url = '/drawing/confirmation' + query
+  const image = url + '&request=' + job.token
+  async function decide(action) {
+    setBusy(true)
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'x-request-id': job.token,
+          'x-input-version': job.version,
+          'x-candidate': job.candidate,
+          'x-action': action,
+        },
+      })
+      if (!response.ok) throw Error()
+    } catch {
+      report('未能核实操作结果，请刷新并核对申请状态。')
+    }
+  }
+  const label = {
+    idle: '正式出图 · 请在对话中发起申请',
+    checking: '正在核对方案、校核回执和发布环境',
+    pending: '请确认天花综合方案',
+    approved: '已确认，等待主 Agent 调用出图工具',
+    publishing: '正在登记确认、应用方案、终审并核验交付',
+    completed: '正式出图完成',
+    blocked: '方案或环境未通过检查，已停止',
+    paused: '出图暂停，请核对项目清单和回执，勿重复提交',
+    rejected: '已拒绝，未授权出图',
+    expired: '授权已过期，未执行出图',
+    cancelled: '申请已取消',
+  }
+  return (
+    <section
+      data-delivery={job.status}
+      aria-live="polite"
+      style={{
+        margin: 12,
+        padding: 16,
+        borderRadius: 12,
+        background: '#edf5f1',
+        color: '#173b32',
+        overflowWrap: 'anywhere',
+      }}
+    >
+      <strong>{label[job.status]}</strong>
+      {job.status === 'pending' && (
+        <>
+          <p>
+            {job.store} · {job.run} · {job.count} 个灯具
+          </p>
+          <a href={image} target="_blank" rel="noreferrer">
+            <img
+              src={image}
+              style={{ width: '100%', background: 'white' }}
+              alt="天花综合方案预览，点击查看原图"
+              onLoad={() => setReady(true)}
+              onError={() => report('预览加载失败，无法确认')}
+            />
+          </a>
+          <p>
+            方案 {job.candidate.slice(0, 12)} · 清单 {job.version.slice(0, 12)}
+          </p>
+          <p>
+            确认后将写入当前项目，应用此方案，终审通过后发布 DXF 和
+            PNG。请在五分钟内决定。
+          </p>
+          <button
+            style={{
+              background: '#165846',
+              color: 'white',
+              borderRadius: 7,
+              padding: '9px 14px',
+              marginRight: 16,
+            }}
+            disabled={!ready || busy}
+            onClick={() => decide('approve')}
+          >
+            确认采用并出图
+          </button>
+          <button disabled={busy} onClick={() => decide('reject')}>
+            拒绝方案
+          </button>
+          {error && <p role="alert">{error}</p>}
+        </>
+      )}
+      {job.status === 'completed' && (
+        <>
+          <p>交付回执 SHA-256 · {job.receipt}</p>
+          {files
+            .filter((f) => [job.dxf, job.preview].includes(f.sha256))
+            .map((f) => (
+              <a
+                style={{ marginRight: 15 }}
+                key={f.id}
+                href={
+                  '/drawing/file' +
+                  query +
+                  '&download&id=' +
+                  encodeURIComponent(f.id)
+                }
+              >
+                下载 {f.format.toUpperCase()}
+              </a>
+            ))}
+        </>
+      )}
+    </section>
+  )
+}
 function Workspace({ session, open }) {
+  const [catalog, setCatalog] = React.useState()
+  const [busy, setBusy] = React.useState(false)
+  async function choose(task) {
+    setBusy(true)
+    try {
+      const id = session
+      const result = await fetch(
+        '/drawing/bind?session=' + encodeURIComponent(id) + '&task=' + task.id,
+        { method: 'POST', headers: { 'x-review-key': catalog.key } },
+      )
+      if (!result.ok) throw Error()
+      const saved = await result.json()
+      setCatalog(null)
+      if (saved.session !== session) open(saved.session)
+      else retry()
+    } catch {
+      report('连接失败，请核对项目会话或重新授权')
+    } finally {
+      setBusy(false)
+    }
+  }
   const [error, report] = React.useState('')
   async function bind(e) {
     e.preventDefault()
@@ -128,6 +315,7 @@ function Workspace({ session, open }) {
       })
       if (!res.ok) throw Error()
       const saved = await res.json()
+      if (saved.tasks) return setCatalog({ ...saved, key })
       if (saved.session !== session) open(saved.session)
       else retry()
     } catch {
@@ -154,10 +342,27 @@ function Workspace({ session, open }) {
     }
   }, [query, attempt])
   const [tab, change] = React.useState('工作流')
+  if (__REVIEW__ && catalog)
+    return (
+      <section>
+        <h3>{catalog.title}</h3>
+        {catalog.tasks.map((task) => (
+          <p key={task.id}>
+            <button disabled={busy} onClick={() => choose(task)}>
+              打开 · {task.task} / {task.run}
+            </button>
+          </p>
+        ))}
+        <button disabled={busy} onClick={() => setCatalog(null)}>
+          取消
+        </button>
+        <p>{error}</p>
+      </section>
+    )
   if (__REVIEW__ && !data)
     return (
       <form data-session={session} onSubmit={bind}>
-        <p>当前会话尚未连接只读图纸</p>
+        <p>当前会话尚未连接绘图项目</p>
         <input
           type="password"
           autoComplete="off"
@@ -165,10 +370,17 @@ function Workspace({ session, open }) {
           name="key"
           required
         />
-        <button type="submit">连接只读项目</button>
+        <button type="submit">连接绘图项目</button>
         <p>{error}</p>
       </form>
     )
+  if (
+    __REVIEW__ &&
+    !data.run &&
+    data.delivery &&
+    ['publishing', 'paused'].includes(data.delivery.status)
+  )
+    return <Delivery job={data.delivery} query={query} />
   if (__REVIEW__ && !data.run)
     return <p role="alert">清单或交接记录已变化，已暂停预览和下载</p>
   if (!data)
@@ -223,6 +435,34 @@ function Workspace({ session, open }) {
           __PANEL_CSS__ +
           '}'}
       </style>
+      {data.progress && (
+        <p role="status">
+          {{
+            read_input: '正在核对分析资料',
+            view_plans: '正在查看完整图纸',
+            add_json: '正在提交草稿',
+            counters: '正在核对回执',
+            agent_running: '视觉分析进行中',
+          }[data.progress.checkpoint] || '绘图执行中'}{' '}
+          {data.progress.elapsed != null &&
+            ' · ' + data.progress.elapsed + ' 秒'}
+        </p>
+      )}
+      {data.delivery && (
+        <Delivery
+          job={data.delivery}
+          key={data.delivery.token || session}
+          query={query}
+          files={run.files}
+        />
+      )}
+      {data.testRun && (
+        <TestRun
+          key={session + run.version}
+          query={query}
+          version={run.version}
+        />
+      )}
       {data.codex && <Review query={query} run={run} job={data.review} />}
       <Board
         key={data.revision}
@@ -251,7 +491,7 @@ function Workspace({ session, open }) {
         logs={
           __REVIEW__ ? (
             <p>
-              只读审阅 · {run.id}
+              {data.workspace || '只读审阅'} · {run.id}
               <br />
               清单 SHA-256 · {run.version}
             </p>

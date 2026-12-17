@@ -7,7 +7,7 @@ const assert = require('node:assert/strict')
 const log = join(__dirname, 'calls')
 const record = (row) => appendFileSync(log, row + '\n')
 const attempt =
-  1 +
+  (existsSync(join(__dirname, 'delegate')) ? 3 : 1) +
   (existsSync(log)
     ? readFileSync(log, 'utf8')
         .split('\n')

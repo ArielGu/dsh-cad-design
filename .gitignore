@@ -3,3 +3,5 @@ node_modules/
 .env
 packages/codex-adapter/src/protocol/
 dist/
+/.dsh/
+/releases/

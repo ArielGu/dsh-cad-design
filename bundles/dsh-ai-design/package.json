@@ -1,0 +1,49 @@
+{
+  "name": "dsh-ai-design",
+  "version": "0.8.0-rc.9",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./tools": "./src/tools/registry.ts",
+    "./client": "./dist/client.js",
+    "./package.json": "./package.json",
+    "./main-model": "./src/providers/main-model.ts",
+    "./codex": "./src/providers/codex.ts",
+    "./dispatch": "./src/agents/dispatch.ts",
+    "./intake": "./src/project/intake.ts",
+    "./launch": "./src/runtime/application.ts",
+    "./workflow": "./src/workflow/ceiling.ts",
+    "./executor": "./src/executor/index.ts"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": [
+        "./cordis.patch.yml",
+        "./presets/project-orchestrator.patch.yml"
+      ]
+    },
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-sidebar-right",
+        "@deepseek-ai/dsh-api-session-controller",
+        "@deepseek-ai/dsh-client-ui-workspace"
+      ],
+      "platform": "web"
+    }
+  },
+  "dependencies": {
+    "@dsh/codex-adapter": "workspace:*",
+    "@dsh/server": "workspace:*",
+    "@dsh/shared": "workspace:*",
+    "@dsh/drawing-ui": "workspace:*",
+    "react": "^19.2.0",
+    "smol-toml": "^1.9.1",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "vite": "8.4.3"
+  }
+}

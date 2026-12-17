@@ -1,0 +1,33 @@
+{
+  "release": {
+    "file": "dsh-ai-design-0.7.0.tgz",
+    "sha256": "587aaa4600a1b07edf04a9b28b984fe09700833e85b7990fd9f92b5067d0f893"
+  },
+  "provider": "drawing-codex",
+  "model": "codex-default",
+  "isolated": true,
+  "confirmation": "simulated-owner",
+  "tools": [
+    "drawing_get_run",
+    "drawing_request_confirmation",
+    "drawing_publish_approved",
+    "drawing_get_run"
+  ],
+  "stages": 7,
+  "confirmations": 1,
+  "issues": 0,
+  "fixtures": 78,
+  "checks": {
+    "lineage": true,
+    "dxf_readable": true,
+    "required_layers": true,
+    "fixture_count": true,
+    "handle_coverage": true,
+    "global_layout": true
+  },
+  "status": "completed",
+  "version": "5b558d3246b4b3360f1e523c614170990f4bcdbf2c369b4edf6f7033b6494663",
+  "receipt": "a0a7d9553526645ec3080f9f71fc91af7dcfcaa11d78678f1afcfb84583f70ea",
+  "dxf": "b7b484b5e92442180950bfd74045d9fefe46fe43b9e9030a6344bd4656e60f32",
+  "preview": "d0c756d04b2c4c39e2c27033d117c65bed691d2eed457b8c6cd6fc8141ba2f07"
+}

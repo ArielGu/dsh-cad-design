@@ -1,0 +1,86 @@
+:scope {
+  --line: #e6e6e0;
+  --accent: #176552;
+  color: #363732;
+  background: #fbfbfa;
+  height: calc(100% - 28px);
+  width: 100%;
+  overflow: auto;
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+button {
+  cursor: pointer;
+  background: none;
+  border: 0;
+  font: inherit;
+  color: inherit;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+header {
+  display: flex;
+  height: 48px;
+  align-items: center;
+}
+svg {
+  width: 16px;
+  height: 16px;
+}
+.drawingPilot {
+  height: 100%;
+}
+.drawingCard {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+}
+.drawingCard strong {
+  font-size: 15px;
+}
+.drawingCard input {
+  display: block;
+  background: white;
+  color: inherit;
+  border: 1px solid #cdd4d0;
+  border-radius: 7px;
+  padding: 8px;
+  width: 100%;
+  box-sizing: border-box;
+}
+.drawingCard button,
+.drawingBar button {
+  padding: 7px 10px;
+  border-radius: 7px;
+  background: #e6f1eb;
+  color: #154e3f;
+}
+.drawingCard button[aria-current='true'],
+.drawingCard button[type='submit'] {
+  background: #165846;
+  color: white;
+}
+.drawingBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line);
+  color: #176552;
+}
+.drawingBar button {
+  white-space: nowrap;
+}
+.drawingProgress {
+  background: #edf5f1;
+  padding: 10px 14px;
+  color: #154e3f;
+}
+[role='alert'] {
+  padding: 10px 14px;
+  color: #993d25;
+}

@@ -3,10 +3,12 @@ import { once } from 'node:events'
 import { fileURLToPath } from 'node:url'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { bootstrap } from './bootstrap.mjs'
 
-export async function startPilot(tmp, { review = false, codex = false } = {}) {
-  const home = join(tmp, 'home'),
+export async function startPilot(
+  tmp,
+  { review = false, codex = false, bundle, modelEnv } = {},
+) {
+  const home = join(tmp, bundle === undefined ? 'home' : 'bundle-home'),
     work = join(tmp, 'work'),
     root = join(tmp, 'fixtures')
   const patch = fileURLToPath(
@@ -17,7 +19,16 @@ export async function startPilot(tmp, { review = false, codex = false } = {}) {
       import.meta.url,
     ),
   )
-  await bootstrap(home, review, codex)
+  if (bundle === undefined) {
+    const { bootstrap } = await import('./bootstrap.mjs')
+    await bootstrap(home, review, codex)
+  } else {
+    if (!review || (codex && !bundle))
+      throw Error('Drawing bundle requires read-only review')
+    const { configureDrawingProfile } =
+      await import('../../../tools/harness/drawing-profile.mjs')
+    await configureDrawingProfile(home, bundle)
+  }
   const child = spawn(
     process.execPath,
     [
@@ -29,8 +40,7 @@ export async function startPilot(tmp, { review = false, codex = false } = {}) {
       ),
       '--profile',
       'web',
-      '--patch',
-      patch,
+      ...(bundle === undefined ? ['--patch', patch] : []),
       '--no-open',
       '--port',
       '0',
@@ -41,6 +51,7 @@ export async function startPilot(tmp, { review = false, codex = false } = {}) {
         PATH: process.env.PATH,
         HOME: tmp,
         DSH_HOME: home,
+        ...modelEnv,
         ...(codex
           ? {
               DSH_CODEX_HOME:

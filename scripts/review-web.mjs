@@ -7,7 +7,7 @@ import {
   realpath,
   rm,
 } from 'node:fs/promises'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { tmpdir, homedir } from 'node:os'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
@@ -15,14 +15,46 @@ import { digest, lockEntry } from '@dsh/server'
 import { startPilot } from '@dsh/web'
 import { loadTeam } from 'dsh-drawing-agents/loader'
 import pin from '../configs/projects/tanshili.json' with { type: 'json' }
-import { stageProject, manifest } from './review-project.mjs'
+import {
+  stageProject,
+  manifest,
+} from '../tests/acceptance/ceiling-layout/review-project.mjs'
 
+import { agentModel, askDrawing } from '../tests/acceptance/drawing-agent.mjs'
+const agentTest = process.argv.includes('--agent')
+const live = process.argv.includes('--live')
+let model
+const bundle = process.argv.includes('--bundle')
 const cutover = process.argv.includes('--cutover')
 const offline = process.argv.includes('--offline')
 const codex = offline || process.argv.includes('--codex')
 const interactive = process.argv.includes('--open')
+if (agentTest && (!bundle || interactive))
+  throw Error('Agent tests require a temporary bundle profile')
+if (live && codex) throw Error('Choose only one live provider per test')
+if (live && !agentTest) throw Error('Live requires agent test mode')
+if (interactive && bundle && process.env.DEEPSEEK_API_KEY)
+  model = { env: { DEEPSEEK_API_KEY: process.env.DEEPSEEK_API_KEY } }
 if (cutover && interactive) throw Error('Cutover rehearsal is test only')
 if (offline && interactive) throw Error('Offline fixture is test only')
+if (bundle && cutover)
+  throw Error('Bundle currently supports read-only review only')
+const bundleState = join(
+  homedir(),
+  '.local/share/dsh-ai-design/bundle/tanshili-1.128.0',
+)
+if (process.argv.includes('--disable-bundle')) {
+  const { configureDrawingProfile } =
+    await import('../tools/harness/drawing-profile.mjs')
+  const unlock = lockEntry('review')
+  try {
+    await configureDrawingProfile(join(bundleState, 'bundle-home'), false)
+    console.log('Drawing bundle disabled in the local review profile')
+  } finally {
+    unlock()
+  }
+  process.exit(0)
+}
 const release = interactive && lockEntry('review')
 const shutdown =
   interactive &&
@@ -31,30 +63,41 @@ const shutdown =
     process.once('SIGTERM', resolve)
   })
 const state = interactive
-  ? join(homedir(), '.local/share/dsh-ai-design/review/tanshili-1.128.0')
+  ? bundle
+    ? bundleState
+    : join(homedir(), '.local/share/dsh-ai-design/review/tanshili-1.128.0')
   : await mkdtemp(join(tmpdir(), 'dsh-review-'))
 await mkdir(state, { recursive: true, mode: 0o700 })
 const tmp = await realpath(state)
 const keys = []
 let host, browser
 const sources = []
-async function start() {
+async function start(enabled = bundle || undefined) {
   for (let i = 0; i < sources.length; i++)
     keys[i] = randomBytes(24).toString('hex')
   await writeFile(
     join(tmp, 'review/projects.json'),
     JSON.stringify(
-      sources.map(({ config }, i) => ({ ...config, keyHash: digest(keys[i]) })),
+      sources.map(({ config }, i) => ({
+        ...config,
+        source: resolve(pin.source),
+        keyHash: digest(keys[i]),
+      })),
     ),
     { mode: 0o600 },
   )
-  if (codex) {
+  if (codex || enabled) {
     const team = loadTeam('../store-drawing-agent-project', pin.source, pin)
     await writeFile(join(tmp, 'review/team.json'), JSON.stringify(team), {
       mode: 0o600,
     })
   }
-  host = await startPilot(tmp, { review: true, codex })
+  host = await startPilot(tmp, {
+    review: true,
+    codex: enabled === false ? false : codex,
+    bundle: enabled,
+    modelEnv: model?.env,
+  })
   return host.ready
 }
 async function openPanel(page) {
@@ -63,7 +106,7 @@ async function openPanel(page) {
     .click({ timeout: 90000 })
   await page.getByText('绘图工作区', { exact: true }).first().click()
 }
-async function open(url) {
+async function open(url, disabled = false) {
   const page = await browser.newPage({
     viewport: { width: 1500, height: 970 },
     locale: 'zh-CN',
@@ -77,15 +120,29 @@ async function open(url) {
     async (b) => b.click(),
     { times: 1 },
   )
-  await page.addLocatorHandler(
-    page
-      .locator('[role="presentation"]')
-      .getByRole('button', { name: '关闭', exact: true })
-      .last(),
-    async (b) => b.click(),
-    { times: 1 },
-  )
+  if (!agentTest)
+    await page.addLocatorHandler(
+      page
+        .locator('[role="presentation"]')
+        .getByRole('button', { name: '关闭', exact: true })
+        .last(),
+      async (b) => b.click(),
+      { times: 1 },
+    )
+  if (disabled) {
+    await page
+      .getByRole('button', { name: '打开右侧边栏' })
+      .click({ timeout: 90000 })
+    assert.equal(await page.getByText('绘图工作区', { exact: true }).count(), 0)
+    assert.equal(await page.getByText('绘图编排者', { exact: true }).count(), 0)
+    return page
+  }
   await openPanel(page)
+  if (bundle) {
+    await page.getByText('绘图编排者', { exact: true }).waitFor()
+    await page.getByText('新建审阅会话', { exact: true }).waitFor()
+    console.log('Drawing preset and single panel mounted')
+  }
   return page
 }
 async function newSession(page) {
@@ -101,7 +158,7 @@ async function bind(page, i) {
   const before = await page
     .locator('form[data-session]')
     .getAttribute('data-session')
-  await page.getByText('连接只读项目').click()
+  await page.getByText(/^连接(只读|绘图)项目$/).click()
   const result = await response
   assert.equal(result.status(), 200)
   if ((await result.json()).session !== before) {
@@ -148,8 +205,9 @@ async function test(url) {
   const q = await open(url)
   await newSession(q)
   await q.getByLabel('审阅码', { exact: true }).fill('wrong')
-  await q.getByText('连接只读项目').click()
-  await q.getByText('授权失败，请检查审阅码或会话').waitFor()
+  await q.getByText(/^连接(只读|绘图)项目$/).click()
+  if (bundle) await q.getByRole('alert').filter({ hasText: /审阅码/ }).waitFor()
+  else await q.getByText('授权失败，请检查审阅码或会话').waitFor()
   const a = await bind(p, 0),
     b = await bind(q, 1)
   assert.notEqual(a, b)
@@ -175,6 +233,10 @@ async function test(url) {
   await p.waitForFunction(
     () => document.querySelector('.drawingPilot .sheet img')?.naturalWidth > 0,
   )
+  await board.getByTitle('放大', { exact: true }).click()
+  await board.getByText('125%', { exact: true }).waitFor()
+  await board.getByTitle('适应窗口', { exact: true }).click()
+  await board.getByText('100%', { exact: true }).waitFor()
   const link = board.getByTitle('下载成果', { exact: true })
   const id = new URL(await link.getAttribute('href'), url).searchParams.get(
     'id',
@@ -195,7 +257,8 @@ async function test(url) {
     p.locator('.drawingPilot[data-revision="' + n + '"]').waitFor()
   await writeFile(path, tampered)
   await revision(2)
-  assert.equal(await status(p, a, id), 409)
+  assert((await snapshot(p, a)).run.files.find((item) => item.id === id).issue)
+  assert.equal(await status(p, a, id), 403)
   assert.equal((await snapshot(q, b)).revision, second.revision)
   await writeFile(path, original)
   await revision(3)
@@ -203,7 +266,8 @@ async function test(url) {
   const m = join(config.root, manifest)
   const old = await readFile(m)
   await writeFile(m, Buffer.concat([old, Buffer.from('\n')]))
-  await board.waitFor({ state: 'detached' })
+  await board.locator('.board').waitFor({ state: 'detached' })
+  await p.getByRole('alert').filter({ hasText: '已暂停预览和下载' }).waitFor()
   assert.notEqual(await status(p, a, id), 200)
   await writeFile(m, old)
   await revision(5)
@@ -264,6 +328,18 @@ async function test(url) {
     await source.unchanged()
     sources[i] = await stageProject(source.config.root)
   }
+  if (bundle) {
+    const disabledUrl = await start(false)
+    browser = await chromium.launch({ channel: 'chrome' })
+    const disabled = await open(disabledUrl, true)
+    const status = await disabled.evaluate(
+      async () => (await fetch('/drawing/refresh', { method: 'POST' })).status,
+    )
+    console.log('Bundle disabled, drawing route status', status)
+    assert([404, 405].includes(status))
+    await browser.close()
+    await host.stop()
+  }
   console.log('Restarting official Web')
   const next = await start()
   browser = await chromium.launch({ channel: 'chrome' })
@@ -314,6 +390,7 @@ try {
       ),
       { mode: 0o700 },
     )
+    if (agentTest) await writeFile(join(bin, 'delegate'), '')
     process.env.PATH = bin + ':' + process.env.PATH
     process.env.CODEX_HOME = join(tmp, 'offline')
   }
@@ -321,10 +398,84 @@ try {
   await mkdir(join(tmp, 'review'), { recursive: true })
   for (const label of interactive ? ['A'] : ['A', 'B'])
     sources.push(await stageProject(join(tmp, label)))
-  const audit = cutover && (await import('./cutover.mjs'))
+  const audit =
+    cutover && (await import('../tests/acceptance/cutover/legacy.mjs'))
   const before = cutover && (await audit.legacy(sources[0]))
+  const trace = join(tmp, 'tool-events.jsonl')
+  if (agentTest) {
+    model = await agentModel(tmp, live, codex)
+    model.env.DSH_DRAWING_TEST_TRACE = trace
+  }
   const url = await start()
-  if (interactive) {
+  if (agentTest) {
+    browser = await chromium.launch({ channel: 'chrome' })
+    const page = await open(url)
+    if (!live && !codex) {
+      await page.getByText('绘图编排者', { exact: true }).click()
+      for (const label of [
+        '参考图学习',
+        '目标空间适配',
+        '方案生成',
+        '独立审查',
+        '出图交付',
+      ]) {
+        await page.getByText(label, { exact: true }).waitFor({ timeout: 10000 })
+      }
+      await page.keyboard.press('Escape')
+      console.log('All six drawing presets visible')
+    }
+    const session = await bind(page, 0)
+    console.log('Session', session)
+    const baseline = await snapshot(page, session)
+    const review = await askDrawing(page, live, model, codex)
+    const panel = (await snapshot(page, session)).review
+    if (codex) {
+      assert.equal(panel.request, review.request)
+      assert.equal(panel.threadId, review.threadId)
+      assert.equal(panel.text, review.opinion)
+      assert(panel.deltas > 0)
+      assert.equal(panel.origin, 'agent')
+      await page.locator('[data-review=completed]').waitFor()
+    }
+    assert.deepEqual((await snapshot(page, session)).run, baseline.run)
+    const events = (await readFile(trace, 'utf8'))
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line))
+    console.log('Tool events', events)
+    assert(
+      events.every(
+        (e) => e.session === session && e.result.version === pin.version,
+      ),
+    )
+    assert.equal(events[0].name, 'drawing_get_run')
+    if (!codex)
+      assert(
+        events.some(
+          (e) =>
+            e.name === 'drawing_inspect_recovery' &&
+            e.result.retry_ready === false,
+        ),
+      )
+    if (!live) {
+      await browser.close()
+      await host.stop()
+      const next = await start()
+      browser = await chromium.launch({ channel: 'chrome' })
+      const restored = await open(next)
+      assert.equal(await bind(restored, 0), session)
+      await restored
+        .getByText('DRAWING_TEST_DONE', { exact: true })
+        .first()
+        .waitFor()
+      if (codex) {
+        assert.deepEqual((await snapshot(restored, session)).review, panel)
+        if (offline)
+          assert.equal(await readFile(join(tmp, 'bin/calls'), 'utf8'), 'turn\n')
+      }
+      console.log('Tool conversation restored')
+    }
+  } else if (interactive) {
     console.log(
       '官方 Web',
       url,
@@ -351,6 +502,7 @@ try {
     }
   }
 } finally {
+  model?.close?.()
   await browser?.close()
   await host?.stop()
   if (!interactive) await rm(tmp, { recursive: true, force: true })

@@ -128,7 +128,7 @@ export function webServer(
         '.svg': 'image/svg+xml',
       }
       res.setHeader('Content-Type', mime[extname(file)])
-      res.end(await readFile('dist' + file))
+      res.end(await readFile('dist/legacy-web' + file))
     } catch (e) {
       if (!res.headersSent)
         end(400, e instanceof Error ? e.message : '请求失败')

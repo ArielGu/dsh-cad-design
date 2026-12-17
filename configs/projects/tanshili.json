@@ -7,5 +7,8 @@
   "pack": "ceiling_layout_pack",
   "packVersion": "1.128.0",
   "packHash": "074396edf6bd382eebd0e366c3cd0583fdbb620d0bb308f703437bf16f1b275d",
-  "version": "4fd2426577333d9811feba0d5a95e0a87cbc461c5f09bc5dbc6d7b80db004257"
+  "version": "4fd2426577333d9811feba0d5a95e0a87cbc461c5f09bc5dbc6d7b80db004257",
+  "skillHash": "8b16dc850364680c6630a49bb49902686f5337f1c0fe7790743be03440f59e58",
+  "orchestratorHash": "2b4990ddf2bbe37858b66f4b80c4fe9c96ed7533f0c4dee37465e66f52081fb4",
+  "receiptHash": "9020f46e926106452a93df6adffbcb816e688fe6502e8cc0f90775f7d2182eeb"
 }
